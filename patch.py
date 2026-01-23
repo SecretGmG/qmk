@@ -5,11 +5,10 @@ Patch a QMK keymap.c file with a generated keymap from a JSON file, compile, and
 The JSON file can be edited online using https://config.qmk.fm/#/mechboards/lily58/pro/LAYOUT
 """
 
-
 KEYMAP = "keymap.json"
 OUT = "__temp_keymap.c"
 MARKER = "const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = "
-C_FILE = "/home/cedricsigrist/qmk_firmware/qmk_firmware/keyboards/mechboards/lily58/pro/keymaps/secretgmg/keymap.c"
+C_FILE = "/home/cedricsigrist/qmk_firmware/keyboards/mechboards/lily58/pro/keymaps/secretgmg/keymap.c"
 
 KEYBOARD = "mechboards/lily58/pro"
 USER = "secretgmg"
