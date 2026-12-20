@@ -101,22 +101,55 @@ Pressing **any key on the right half** leaves the mode, and that key still does
 its normal job: Enter opens chat and typing works at once. Re-enter with L1 + G,
 left hand only. L1 itself is unreachable while the mode is on.
 
-The exit rule is the one piece of hand-written code, at the bottom of
-`firmware/keymap.c`.
+The exit rule is hand-written code in `firmware/keymap.c`.
+
+## Screens
+
+Which screen shows what depends on which half is plugged into USB.
+
+**USB half: status.** Four sections: layer, last key, typing speed and Caps
+Lock. The board's own code draws the first two; the keymap renames the layers
+(Base, Sym, Nav, Mouse, Game) and replaces the board's operating system and
+scan rate sections with the last two.
+
+**Other half: Conway's Game of Life.** A 16 × 64 world whose edges wrap around,
+ten generations a second. Every key press on either half feeds it:
+
+| Key | Effect |
+|---|---|
+| any character | lands at a random spot, drawn in the screen font, as the character actually typed (`{`, `A`, ...) |
+| Space | launches a spaceship: a glider in a random direction |
+| Backspace | wipes the spot where the last character landed |
+| Esc | escapes to a new universe: random soup everywhere |
+| Del | deletes everything |
+| arrows | slide the whole world one cell that way |
+| F1 to F4 | drop a small seed that churns for ten seconds or so: R-pentomino, acorn, diehard, pi-heptomino |
+| F5 to F8 | launch a bigger spaceship along the screen: light-, middle- and heavyweight, copperhead |
+| F9 to F12 | drop an oscillator: pulsar, pentadecathlon, Kok's galaxy, figure eight |
+| entering gaming mode | clears the world and writes GAME, which holds for a second and then falls apart |
+
+The USB half sends each event to the other half as one byte, the ASCII
+character where there is one; the other half runs the simulation. The world sleeps when the screens do.
 
 ## Files
 
 - `keymap.json` — the layers; the source of truth. Editable at
   <https://config.qmk.fm/#/mechboards/lily58/pro/LAYOUT>.
-- `firmware/` — the QMK keymap folder: `keymap.c` (its keymaps block is
-  generated, the rest is hand-written), `rules.mk`, and the `keymap.json` that selects the Helios converter.
+- `firmware/` — the QMK keymap folder:
+  - `keymap.c` — its keymaps block is generated; gaming mode and the status
+    screen are hand-written below it.
+  - `life.c`, `life.h` — Game of Life.
+  - `rules.mk`, `config.h` — build options. RGB and encoders are switched off,
+    since this board has neither fitted.
+  - `keymap.json` — selects the Helios converter.
 - `patch.py` — regenerates `firmware/keymap.c` from `keymap.json`, copies
   `firmware/` into the QMK checkout, then compiles and flashes.
 
 ## Build and flash
 
 Needs the `qmk` CLI and a QMK checkout at `~/qmk_firmware` (override with
-`QMK_HOME`).
+`QMK_HOME`). Last built against QMK `8c04f471f6` (2026-12-17); the screen code
+relies on details of the board's own display code, so check it after updating.
 
 ```sh
 python3 patch.py             # flash one half, press Enter, flash the other
