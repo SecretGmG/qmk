@@ -101,7 +101,7 @@ Pressing **any key on the right half** leaves the mode, and that key still does
 its normal job: Enter opens chat and typing works at once. Re-enter with L1 + G,
 left hand only. L1 itself is unreachable while the mode is on.
 
-The exit rule is hand-written code in `firmware/keymap.c`.
+The exit rule is hand-written code in `firmware/custom.c`.
 
 ## Screens
 
@@ -136,14 +136,16 @@ character where there is one; the other half runs the simulation. The world slee
 - `keymap.json` — the layers; the source of truth. Editable at
   <https://config.qmk.fm/#/mechboards/lily58/pro/LAYOUT>.
 - `firmware/` — the QMK keymap folder:
-  - `keymap.c` — its keymaps block is generated; gaming mode and the status
-    screen are hand-written below it.
+  - `keymap.c` — generated from `keymap.json`; do not edit.
+  - `custom.c` — hand-written: gaming mode and the status screen. It names the
+    layers by number, so update it if layers are reordered in `keymap.json`.
   - `life.c`, `life.h` — Game of Life.
   - `rules.mk`, `config.h` — build options. RGB and encoders are switched off,
     since this board has neither fitted.
   - `keymap.json` — selects the Helios converter.
-- `patch.py` — regenerates `firmware/keymap.c` from `keymap.json`, copies
-  `firmware/` into the QMK checkout, then compiles and flashes.
+- `patch.py` — generates `firmware/keymap.c` from `keymap.json`, replaces the
+  keymap folder in the QMK checkout with `firmware/`, then compiles and flashes.
+- `tests/` — checks for Game of Life that run on the PC.
 
 ## Build and flash
 
@@ -154,4 +156,7 @@ relies on details of the board's own display code, so check it after updating.
 ```sh
 python3 patch.py             # flash one half, press Enter, flash the other
 python3 patch.py --no-flash  # compile only
+tests/run.sh                 # check Game of Life on the PC; needs a C compiler
 ```
+
+Flash both halves from the same build: they exchange messages.

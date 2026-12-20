@@ -5,10 +5,9 @@ Build and flash the Lily58 Pro keymap from keymap.json.
 keymap.json holds the layers and can be edited online at
 https://config.qmk.fm/#/mechboards/lily58/pro/LAYOUT
 
-firmware/ holds the files of the QMK keymap folder (keymap.c with the encoder
-map, rules.mk, and the keymap.json that selects the Helios converter). This
-script regenerates the keymaps block of firmware/keymap.c from keymap.json,
-copies firmware/ into the QMK checkout, then compiles and flashes both halves.
+firmware/ holds the files of the QMK keymap folder. This script generates
+firmware/keymap.c from keymap.json, copies firmware/ into the QMK checkout,
+then compiles and flashes both halves.
 
 Usage: patch.py [--no-flash]
 """
@@ -32,13 +31,20 @@ KEYMAP_DIR = QMK_HOME / "keyboards" / KEYBOARD / "keymaps" / USER
 
 MARKER = "const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = "
 
+C_TEMPLATE = """\
+// Generated from keymap.json by patch.py. Do not edit; hand-written code
+// lives in custom.c.
+#include QMK_KEYBOARD_H
+
+// clang-format off
+{marker}{block};
+// clang-format on
+"""
+
 
 def find_braced_block(text, start_pos=0):
     """
-    Find the first balanced {...} block starting at or after start_pos.
-
-    Returns:
-        (start_index, end_index) where end_index is exclusive.
+    Return the first balanced {...} block starting at or after start_pos.
     """
     start = text.find("{", start_pos)
     if start == -1:
@@ -51,25 +57,17 @@ def find_braced_block(text, start_pos=0):
         elif text[i] == "}":
             depth -= 1
             if depth == 0:
-                return start, i + 1
+                return text[start : i + 1]
 
     raise ValueError("No matching closing brace found.")
 
 
-def keymaps_block(text):
+def generate_c(keymap_json):
     """
-    Return the {...} block of the keymaps declaration in a keymap.c text,
-    as (start_index, end_index).
-    """
-    decl = text.find(MARKER)
-    if decl == -1:
-        raise ValueError("Could not find keymaps declaration.")
-    return find_braced_block(text, decl)
+    Convert keymap.json with `qmk json2c` and return the text of keymap.c.
 
-
-def generate_block(keymap_json):
-    """
-    Convert keymap.json with `qmk json2c` and return its keymaps {...} block.
+    Only the keymaps {...} block of the json2c output is kept: the rest of it
+    is meant for a keymap folder without a keymap.json of its own.
     """
     generated = subprocess.run(
         ["qmk", "json2c", str(keymap_json)],
@@ -77,26 +75,19 @@ def generate_block(keymap_json):
         capture_output=True,
         text=True,
     ).stdout
-    start, end = keymaps_block(generated)
-    return generated[start:end]
-
-
-def patch_c(c_file, content):
-    """
-    Replace the keymaps {...} block in an existing QMK keymap.c
-    """
-    text = c_file.read_text()
-    start, end = keymaps_block(text)
-    c_file.write_text(text[:start] + content + text[end:])
+    decl = generated.find(MARKER)
+    if decl == -1:
+        raise ValueError("Could not find keymaps declaration.")
+    return C_TEMPLATE.format(marker=MARKER, block=find_braced_block(generated, decl))
 
 
 def install(src_dir, dst_dir):
     """
-    Copy the keymap folder into the QMK checkout.
+    Make the keymap folder in the QMK checkout a copy of src_dir.
     """
-    dst_dir.mkdir(parents=True, exist_ok=True)
-    for f in src_dir.iterdir():
-        shutil.copy2(f, dst_dir / f.name)
+    if dst_dir.exists():
+        shutil.rmtree(dst_dir)
+    shutil.copytree(src_dir, dst_dir)
 
 
 def flash():
@@ -106,11 +97,11 @@ def flash():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument(
-        "--no-flash", action="store_true", help="only patch, install and compile"
+        "--no-flash", action="store_true", help="only generate, install and compile"
     )
     args = parser.parse_args()
 
-    patch_c(C_FILE, generate_block(KEYMAP))
+    C_FILE.write_text(generate_c(KEYMAP))
     install(FIRMWARE, KEYMAP_DIR)
 
     if args.no_flash:

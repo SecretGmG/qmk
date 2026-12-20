@@ -2,4 +2,4 @@
 RGB_MATRIX_ENABLE = no
 ENCODER_ENABLE = no
 
-SRC += life.c
+SRC += custom.c life.c
