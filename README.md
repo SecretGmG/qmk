@@ -5,6 +5,7 @@ QMK keymap for the Mechboards Lily58 Pro (Helios controller). The host must use
 and a bare `'` `"` `` ` `` `~` `^` needs a following Space. AltGr+5 gives €.
 
 Every key does one thing per layer; there are no tap-hold keys.
+L1 + G enters a [gaming mode](#gaming-mode-l1--g).
 
 ## Base
 
@@ -25,7 +26,7 @@ The letter names the symbol.
 ```
 F12  F1  F2  F3  F4  F5         F6  F7  F8  F9  F10  F11
  ▽   ·   ~   =   ·   `          ·   _   |   ·   ^    ▽
- ▽   @   $   ·   ?   ·          #   Esc Ins Cap PrSc ▽
+ ▽   @   $   ·   ?   Game       #   Esc Ins Cap PrSc ▽
  ▽   ·   *   %   ·   !          &   -   +   Alt ·    ▽
 ```
 
@@ -41,6 +42,7 @@ F12  F1  F2  F3  F4  F5         F6  F7  F8  F9  F10  F11
 | A | `@` | **A**t |
 | S | `$` | looks like an **S** |
 | F | `?` | **F**ragezeichen |
+| G | gaming mode | **G**aming |
 | H | `#` | **H**ash |
 | X | `*` | times, **×** |
 | C | `%` | per**C**ent |
@@ -84,12 +86,30 @@ Ctrl  ·     ·     ·     ·     ·           Wh←  Wh↓  Wh↑  Wh→  ·   
 Buttons are on the left hand so the right hand can move while dragging. `Boot`
 puts that half into the bootloader.
 
+## Gaming mode (L1 + G)
+
+A persistent layer that frees the left hand's non-letter keys for games. Only
+three keys change; everything else is the base layer.
+
+| Key | Becomes | Why |
+|---|---|---|
+| L1 (left thumb) | M | a bindable letter instead of a layer key |
+| GUI | I | a bindable letter, and no accidental Windows key |
+| F13 | Del | |
+
+Pressing **any key on the right half** leaves the mode, and that key still does
+its normal job: Enter opens chat and typing works at once. Re-enter with L1 + G,
+left hand only. L1 itself is unreachable while the mode is on.
+
+The exit rule is the one piece of hand-written code, at the bottom of
+`firmware/keymap.c`.
+
 ## Files
 
 - `keymap.json` — the layers; the source of truth. Editable at
   <https://config.qmk.fm/#/mechboards/lily58/pro/LAYOUT>.
 - `firmware/` — the QMK keymap folder: `keymap.c` (its keymaps block is
-  generated), `rules.mk`, and the `keymap.json` that selects the Helios converter.
+  generated, the rest is hand-written), `rules.mk`, and the `keymap.json` that selects the Helios converter.
 - `patch.py` — regenerates `firmware/keymap.c` from `keymap.json`, copies
   `firmware/` into the QMK checkout, then compiles and flashes.
 
